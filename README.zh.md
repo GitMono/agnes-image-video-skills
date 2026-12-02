@@ -1,14 +1,14 @@
 # Agnes Image & Video
 
 <p align="center">
-  <a href="https://github.com/yinjianjun1/agnes-image-video-skills/blob/main/README.md">🇺🇸 English</a> |
-  <a href="https://github.com/yinjianjun1/agnes-image-video-skills/blob/main/README.zh.md">🇨🇳 简体中文</a>
+  <a href="https://github.com/GitMono/agnes-image-video-skills/blob/main/README.md">🇺🇸 English</a> |
+  <a href="https://github.com/GitMono/agnes-image-video-skills/blob/main/README.zh.md">🇨🇳 简体中文</a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.9%2B-yellow?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.9+">
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-blue?style=for-the-badge" alt="跨平台">
-  <a href="https://github.com/yinjianjun1/agnes-image-video-skills/blob/main/LICENSE"><img src="https://img.shields.io/github/license/yinjianjun1/agnes-image-video-skills?style=for-the-badge&color=green" alt="License"></a>
+  <a href="https://github.com/GitMono/agnes-image-video-skills/blob/main/LICENSE"><img src="https://img.shields.io/github/license/GitMono/agnes-image-video-skills?style=for-the-badge&color=green" alt="License"></a>
 </p>
 
 一个通过 [Agnes AI](https://agnes-ai.com) 的 OpenAI 兼容 API 生成**图片**与**视频**的 AI 技能。支持**中国区**（`api.agnes-ai.cn`）与**国际区**（`apihub.agnes-ai.com`）两个独立区域，并可在 **macOS、Windows、Linux** 上运行。
@@ -27,7 +27,7 @@
 ## 仓库结构
 
 ```
-agnes-image-video/
+agnes-image-video-skills/
 ├── skills/
 │   └── agnes-image-video/
 │       ├── SKILL.md            # 技能说明
@@ -37,6 +37,8 @@ agnes-image-video/
 │       │   └── generate_video.py
 │       └── references/
 │           └── api_reference.md
+├── .gitattributes
+├── .gitignore
 ├── README.md
 ├── README.zh.md
 ├── LICENSE
@@ -55,7 +57,7 @@ agnes-image-video/
 用 [Skills CLI](https://skills.sh) 安装：
 
 ```bash
-npx skills add https://github.com/yinjianjun1/agnes-image-video-skills --skill agnes-image-video
+npx skills add https://github.com/GitMono/agnes-image-video-skills --skill agnes-image-video
 ```
 
 加 `--global` 可用户级安装。

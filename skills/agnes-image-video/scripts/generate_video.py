@@ -38,6 +38,7 @@ def build_images(image_path: str) -> list:
 
 
 def main():
+    agnes_api.setup_console_encoding()
     parser = argparse.ArgumentParser(description="Agnes Video 2.5 Flash 视频生成（异步任务）")
     parser.add_argument("-p", "--prompt", required=True, help="视频描述提示词")
     parser.add_argument("-m", "--model", default=DEFAULT_MODEL, help=f"模型名称（默认 {DEFAULT_MODEL}）")
@@ -58,7 +59,10 @@ def main():
     parser.add_argument("--timeout", type=int, default=600, help="轮询超时秒数（默认 600）")
     args = parser.parse_args()
 
-    cfg = agnes_api.resolve_region(args.region)
+    try:
+        cfg = agnes_api.resolve_region(args.region)
+    except EnvironmentError as exc:
+        sys.exit(str(exc))
 
     mode = "reference" if args.image else "text"
     print(f"区域：{cfg['name']}（{cfg['base_url']}）  模型：{args.model}  模式：{mode}  时长：{args.seconds}s")

@@ -87,14 +87,14 @@ POST {base}/videos
 |------|------|------|------|
 | `model` | string | 是 | `agnes-video-2.5-flash`（默认）/ `agnes-video-2.5` |
 | `prompt` | string | 是 | 视频描述 |
-| `mode` | string | 是 | `text`（文生）/ `keyframe`（关键帧）/ `reference`（参考图，需配 `images`） |
+| `mode` | string | 是 | `text`（文生）/ `reference`（参考图，需配 `images`）。`keyframe`（关键帧）属上游 API 能力，本 skill 脚本未实现 |
 | `seconds` | string | 否 | 时长，字符串 `"4"`–`"12"`，默认 `"5"`（注意是字符串） |
 | `size` | string | 否 | Flash 模型**固定** `"720P"`，传其他值报 400 |
 | `aspect_ratio` | string | 否 | 默认 `"16:9"`，可 `"9:16"` |
 | `images` | list | `reference` 时必填 | 参考图 URL 或 Data URI Base64 列表（Flash 最多 5 张） |
 
 > **不要传 `num_frames` / `width` / `height` / `fps`**：2.5 契约会直接返回 400。时长只用 `seconds`。`8n+1`、`≤441` 的帧数约束属于旧 v2.0 契约，不适用于 2.5。
-> `mode=keyframe` 时改用 `first_frame` / `last_frame`（两者至少一个），不能与 `images` 混用。
+> `mode=keyframe` 时改用 `first_frame` / `last_frame`（两者至少一个），不能与 `images` 混用。**本 skill 的脚本仅实现 `text` 与 `reference`，未实现 `keyframe`；如需关键帧请直接调用上游 API。**
 
 ### 提交响应
 

@@ -1,14 +1,14 @@
 # Agnes Image & Video
 
 <p align="center">
-  <a href="https://github.com/yinjianjun1/agnes-image-video-skills/blob/main/README.md">🇺🇸 English</a> |
-  <a href="https://github.com/yinjianjun1/agnes-image-video-skills/blob/main/README.zh.md">🇨🇳 简体中文</a>
+  <a href="https://github.com/GitMono/agnes-image-video-skills/blob/main/README.md">🇺🇸 English</a> |
+  <a href="https://github.com/GitMono/agnes-image-video-skills/blob/main/README.zh.md">🇨🇳 简体中文</a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.9%2B-yellow?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.9+">
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-blue?style=for-the-badge" alt="Cross-platform">
-  <a href="https://github.com/yinjianjun1/agnes-image-video-skills/blob/main/LICENSE"><img src="https://img.shields.io/github/license/yinjianjun1/agnes-image-video-skills?style=for-the-badge&color=green" alt="License"></a>
+  <a href="https://github.com/GitMono/agnes-image-video-skills/blob/main/LICENSE"><img src="https://img.shields.io/github/license/GitMono/agnes-image-video-skills?style=for-the-badge&color=green" alt="License"></a>
 </p>
 
 An AI skill that generates **images** and **videos** through the [Agnes AI](https://agnes-ai.com) OpenAI-compatible API. It supports two independent regions — **China** (`api.agnes-ai.cn`) and **global** (`apihub.agnes-ai.com`) — and runs on **macOS, Windows and Linux**.
@@ -27,7 +27,7 @@ This follows the standard Skills layout: the skill lives under `skills/`, the re
 ## Repository Structure
 
 ```
-agnes-image-video/
+agnes-image-video-skills/
 ├── skills/
 │   └── agnes-image-video/
 │       ├── SKILL.md            # skill instructions
@@ -37,6 +37,8 @@ agnes-image-video/
 │       │   └── generate_video.py
 │       └── references/
 │           └── api_reference.md
+├── .gitattributes
+├── .gitignore
 ├── README.md
 ├── README.zh.md
 ├── LICENSE
@@ -55,7 +57,7 @@ agnes-image-video/
 Install with the [Skills CLI](https://skills.sh):
 
 ```bash
-npx skills add https://github.com/yinjianjun1/agnes-image-video-skills --skill agnes-image-video
+npx skills add https://github.com/GitMono/agnes-image-video-skills --skill agnes-image-video
 ```
 
 Add `--global` for a user-level install.

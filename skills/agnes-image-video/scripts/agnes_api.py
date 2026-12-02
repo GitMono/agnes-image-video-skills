@@ -4,6 +4,7 @@ Agnes AI API 共用 HTTP 客户端。
 """
 
 import json
+import sys
 import time
 import urllib.request
 import urllib.error
@@ -11,7 +12,7 @@ from pathlib import Path
 
 # 各区域端点配置。密钥与 Base URL 必须同区域，混用会 401 Invalid token。
 # global（国际区）：apihub.agnes-ai.com；cn（中国区）：api.agnes-ai.cn
-# 视频任务查询端点 /agnesapi 在根路径（不含 /v1），见 API_HOST。
+# 视频任务查询端点 /agnesapi 在区域根路径（不含 /v1）。
 REGIONS = {
     "global": {
         "name": "global",
@@ -27,23 +28,26 @@ REGIONS = {
     },
 }
 
-# 向后兼容：默认端点为 global 区域
-BASE_URL = REGIONS["global"]["base_url"]
-API_HOST = REGIONS["global"]["api_host"]
+# 单次下载允许的最大字节数，默认 2 GiB，避免异常超大文件占满磁盘。
+MAX_DOWNLOAD_BYTES = 2 * 1024 ** 3
+# 流式写盘时每次读取的分块大小（1 MiB）。
+DOWNLOAD_CHUNK_SIZE = 1024 * 1024
 
 
-def _get_api_key() -> str:
-    """从环境变量 AGNES_API_KEY 读取（旧单密钥方式，缺失时报错退出）。"""
-    import os
-    key = os.environ.get("AGNES_API_KEY")
-    if not key:
-        raise EnvironmentError(
-            "未找到 AGNES_API_KEY 环境变量。请在运行脚本的终端中设置密钥，例如：\n"
-            '  macOS/Linux: export AGNES_API_KEY="sk-your-key"\n'
-            '  Windows PowerShell: $env:AGNES_API_KEY="sk-your-key"\n'
-            '  Windows CMD: set AGNES_API_KEY="sk-your-key"'
-        )
-    return key
+def setup_console_encoding() -> None:
+    """将标准输出与标准错误重配置为 UTF-8，避免 Windows 传统 CMD（如 cp936）
+    或输出被重定向到管道/文件时，打印中文或 emoji 触发 UnicodeEncodeError。
+
+    无法编码的字符降级为占位符（errors='replace'）；流不支持 reconfigure
+    （如已关闭或非文本流）时静默跳过。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        if stream is None:
+            continue
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
 
 
 def _get_key_for(region_cfg: dict) -> str:
@@ -118,43 +122,62 @@ def _post(path: str, payload: dict, api_key: str, base_url: str, retries: int = 
     raise RuntimeError("不应到达此处")
 
 
-def _get(path: str, api_key: str, base_url: str, retries: int = 3) -> dict:
-    """向 Agnes API 发送 GET 请求（用于轮询任务状态）。"""
-    url = f"{base_url}/{path}"
-    headers = {"Authorization": f"Bearer {api_key}"}
+def download(url: str, out_path: str, max_bytes: int = MAX_DOWNLOAD_BYTES) -> str:
+    """流式下载媒体文件到指定路径，返回保存路径。
 
-    for attempt in range(1, retries + 1):
-        req = urllib.request.Request(url, headers=headers, method="GET")
-        try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                return json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as e:
-            body = e.read().decode("utf-8", errors="replace")
-            if 400 <= e.code < 500:
-                raise RuntimeError(f"HTTP {e.code} 查询失败：{body}") from e
-            if attempt < retries:
-                time.sleep(2 ** attempt)
-            else:
-                raise RuntimeError(f"连续 {retries} 次查询失败：{body}")
-        except Exception as ex:
-            if attempt < retries:
-                time.sleep(2 ** attempt)
-            else:
-                raise
-    raise RuntimeError("不应到达此处")
-
-
-def download(url: str, out_path: str) -> str:
-    """下载媒体文件到指定路径，返回保存路径。
     CDN 输出链接无需认证，统一不携带 Authorization 头：
-    密钥只应发往 API 端点，跟随重定向时也不会泄漏到第三方域名。"""
-    req = urllib.request.Request(url)
-    with urllib.request.urlopen(req, timeout=300) as resp:
-        data = resp.read()
+    密钥只应发往 API 端点，跟随重定向时也不会泄漏到第三方域名。
 
+    以固定大小分块写入磁盘，避免一次性读入整个文件占用内存；超过
+    max_bytes 时中止下载；网络或写盘失败时清理未完成的临时文件，
+    成功后再原子替换到目标路径。
+
+    参数：
+        url: 媒体文件下载地址。
+        out_path: 保存路径。
+        max_bytes: 允许的最大字节数，超出即中止。
+
+    返回：
+        规范化后的保存路径字符串。
+
+    异常：
+        RuntimeError: 声明或实际下载内容超过 max_bytes。
+        其他网络/IO 异常原样抛出，临时文件已清理。
+    """
+    req = urllib.request.Request(url)
     path = Path(out_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
+    tmp_path = path.with_name(path.name + ".part")
+
+    try:
+        with urllib.request.urlopen(req, timeout=300) as resp:
+            declared = resp.headers.get("Content-Length")
+            if declared is not None and declared.isdigit() and int(declared) > max_bytes:
+                raise RuntimeError(
+                    f"文件大小 {int(declared)} 字节超过上限 {max_bytes} 字节，已中止下载"
+                )
+
+            path.parent.mkdir(parents=True, exist_ok=True)
+            written = 0
+            with open(tmp_path, "wb") as fh:
+                while True:
+                    chunk = resp.read(DOWNLOAD_CHUNK_SIZE)
+                    if not chunk:
+                        break
+                    written += len(chunk)
+                    if written > max_bytes:
+                        raise RuntimeError(
+                            f"下载内容超过上限 {max_bytes} 字节，已中止并清理"
+                        )
+                    fh.write(chunk)
+        tmp_path.replace(path)
+    except BaseException:
+        # 失败时清理未完成的临时文件，避免残留半成品。
+        try:
+            tmp_path.unlink()
+        except FileNotFoundError:
+            pass
+        raise
+
     return str(path.resolve())
 
 
@@ -178,6 +201,11 @@ def wait_for_video(video_id: str, model: str, api_key: str, api_host: str, inter
                 continue
             if 400 <= e.code < 500:
                 raise RuntimeError(f"HTTP {e.code} 查询失败：{body}") from e
+            time.sleep(interval)
+            continue
+        except urllib.error.URLError as e:
+            # 网络层抖动（连接重置、SSL EOF 等）不终止任务，退避后继续轮询
+            print(f"  查询网络异常：{e}，{interval}s 后继续轮询…")
             time.sleep(interval)
             continue
 

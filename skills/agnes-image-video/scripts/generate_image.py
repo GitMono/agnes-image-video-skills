@@ -24,6 +24,7 @@ SUPPORTED_SIZES = ["512x512", "768x768", "1024x1024", "1920x1080", "1080x1920"]
 
 
 def main():
+    agnes_api.setup_console_encoding()
     parser = argparse.ArgumentParser(description="Agnes Image 文生图")
     parser.add_argument("-p", "--prompt", required=True, help="图片描述提示词")
     parser.add_argument("-m", "--model", default=DEFAULT_MODEL, help=f"模型名称（默认 {DEFAULT_MODEL}）")
@@ -52,7 +53,10 @@ def main():
     )
     args = parser.parse_args()
 
-    cfg = agnes_api.resolve_region(args.region)
+    try:
+        cfg = agnes_api.resolve_region(args.region)
+    except EnvironmentError as exc:
+        sys.exit(str(exc))
 
     print(f"区域：{cfg['name']}（{cfg['base_url']}）  模型：{args.model}  尺寸：{args.size}  数量：{args.n}")
     print(f"提示词：{args.prompt}")
